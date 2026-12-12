@@ -25,7 +25,7 @@ static void get_files(const std::filesystem::path& dir_path, std::vector<std::st
 	}
 }
 
-static void handle_get_sex_image(const ApiFunc& api, int64_t group_id, int64_t time) {
+static void handle_get_sex_image(const ApiFunc& api, int64_t group_id, int64_t user_id, int64_t time) {
 	std::vector<std::string> files;
 	get_files(SEX_DIR, files);
 	json message = json::array();
@@ -34,6 +34,8 @@ static void handle_get_sex_image(const ApiFunc& api, int64_t group_id, int64_t t
 	}
 	else {
 		const std::string random_file = files[time % files.size()];
+		msg::add_at_message(message, user_id);
+		msg::add_text_message(message, "\n猜你喜欢");
 		msg::add_image_message(message, "file:///" + SEX_DIR + random_file);
 	}
 	msg::send_group_msg(api, group_id, message);
@@ -128,6 +130,7 @@ static void handle_message(const json& event, const ApiFunc& api) {
 	}
 	else if (message_type == "group") {
 		const int64_t group_id = event.at("group_id").get<int64_t>();
+		const int64_t user_id = event.at("user_id").get<int64_t>();
 		// 测试回显
 		if (group_id == TEST_GROUP) {
 			json message = json::array();
@@ -138,7 +141,7 @@ static void handle_message(const json& event, const ApiFunc& api) {
 		const auto time = event.at("time").get<int64_t>() + 28800; // 转为北京时间
 		const std::string raw_message = event.at("raw_message").get<std::string>();
 		if (raw_message == "来点色图") {
-			handle_get_sex_image(api, group_id, time);
+			handle_get_sex_image(api, group_id, user_id, time);
 			return;
 		}
 
