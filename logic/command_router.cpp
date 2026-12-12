@@ -155,7 +155,16 @@ static void handle_message(const json& event, const ApiFunc& api) {
 }
 
 static void handle_notice(const json& event, const ApiFunc& api) {
-	// todo
+	const std::string notice_type = event.at("notice_type").get<std::string>();
+	// 群成员增加：新成员入群（sub_type 为 approve 管理员同意 / invite 邀请入群）
+	if (notice_type == "group_increase") {
+		const int64_t group_id = event.at("group_id").get<int64_t>();
+		const int64_t user_id = event.at("user_id").get<int64_t>();
+		json message = json::array();
+		msg::add_at_message(message, user_id);		// @ 新人
+		msg::add_text_message(message, "欢迎入群喵~"); // 欢迎语
+		msg::send_group_msg(api, group_id, message);
+	}
 }
 
 // 处理元事件（目前只关心心跳），用于第一时间发现掉线。
@@ -170,7 +179,7 @@ static void handle_meta_event(const json& event) {
 	if (!status.at("online").get<bool>()) {
 		// 醒目告警：账号掉线，提示去扫码重新登录
 		std::cerr << "\n========== [告警] QQ 机器人已掉线 ==========\n"
-				  << "账号 " << event.at("self_id").get<std::string>() << " 状态 offline，登录态可能已失效。\n"
+				  << "账号 " << event.at("self_id").get<int64_t>() << " 状态 offline，登录态可能已失效。\n"
 				  << "请通过 WebUI 扫码重新登录：http://服务器IP:6099/webui?token=<token>\n"
 				  << "=============================================\n"
 				  << std::endl;
